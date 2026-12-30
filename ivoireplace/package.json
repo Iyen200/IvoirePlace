@@ -1,0 +1,1 @@
+{"name":"ivoireplace","private":true,"engines":{"node":">=20"},"scripts":{"start":"node serveur/server.cjs","test":"node --test tests/regles.test.cjs"}}

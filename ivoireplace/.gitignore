@@ -1,0 +1,5 @@
+serveur/data/
+mobile/node_modules/
+mobile/android/
+mobile/ios/
+.env

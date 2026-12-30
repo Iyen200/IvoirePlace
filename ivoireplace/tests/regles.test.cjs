@@ -1,0 +1,25 @@
+const test=require('node:test'),assert=require('node:assert'),fs=require('node:fs'),os=require('node:os'),path=require('node:path');
+process.env.DATA_DIR=fs.mkdtempSync(path.join(os.tmpdir(),'ip-'));process.env.ADMIN_KEY='cle-test';
+const server=require('../serveur/server.cjs');
+test('règles d’accès',async t=>{
+  await new Promise(r=>server.listen(0,'127.0.0.1',r));t.after(()=>server.close());
+  const call=async(p,body,h={})=>{const r=await fetch('http://127.0.0.1:'+server.address().port+p,body?{method:'POST',headers:h,body:JSON.stringify(body)}:{headers:h});return{code:r.status,data:await r.json().catch(()=>null)}};
+  const admin={'X-Admin-Key':'cle-test'};
+  const compte=async name=>{const{data}=await call('/api/signup',{name,phone:'000'});return{Authorization:'Bearer '+data.token}};
+  const verifier=async h=>{await call('/api/verify',{},h);const s=(await call('/api/state',null,admin)).data;for(const u of s.admin.users)await call('/api/review',{type:'user',id:u.id,ok:true},admin)};
+  const guest=(await call('/api/state')).data;
+  assert.equal(guest.ads.length,6);assert.ok(!('address' in guest.ads[0]));
+  const a=await compte('A'),b=await compte('B'),c=await compte('C');
+  assert.equal((await call('/api/messages',{adId:'ex1',text:'x'},a)).code,403);
+  await verifier(a);await verifier(b);await verifier(c);
+  assert.equal((await call('/api/ads',{title:'T',price:1,city:'Cocody',category:'Terrain',media:['data:" onerror="x']},a)).code,400);
+  assert.equal((await call('/api/ads',{title:'T',price:1,city:'Cocody',category:'Terrain'},a)).code,200);
+  const id=(await call('/api/state',null,admin)).data.admin.ads[0].id;
+  assert.equal((await call('/api/review',{type:'ad',id,ok:true},b)).code,403);
+  await call('/api/review',{type:'ad',id,ok:true},admin);
+  assert.equal((await call('/api/messages',{adId:id,text:'bonjour'},b)).code,200);
+  assert.equal((await call('/api/state',null,a)).data.threads.length,1);
+  assert.equal((await call('/api/state',null,c)).data.threads.length,0);
+  assert.equal((await call('/api/state')).data.threads.length,0);
+  assert.equal((await call('/..%2fserveur%2fserver.cjs')).code,404);
+});
