@@ -1,0 +1,49 @@
+name: Compiler l'application Android
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "web/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "mobile/**"
+      - "web/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compiler:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Installer les dépendances
+        working-directory: mobile
+        run: npm ci
+      - name: Générer le projet Android
+        working-directory: mobile
+        run: npx cap add android
+      - name: Synchroniser l'application
+        working-directory: mobile
+        run: npx cap sync android
+      - name: Compiler l'APK de débogage
+        working-directory: mobile
+        run: cd android && ./gradlew --no-daemon assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ivoireplace-android-debug
+          path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 7
