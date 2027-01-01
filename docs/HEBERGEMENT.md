@@ -12,6 +12,24 @@
 La vitrine montre les annonces d'exemple. Les comptes et publications y sont désactivés.
 Un dépôt public est visible de tous : ne jamais y mettre de mot de passe ni de clé.
 GitHub Pages n'est pas prévu pour faire tourner un commerce en ligne : c'est une solution d'essai.
+Le workflow publie le contenu du dossier `web/` à chaque envoi sur `main`.
+
+## Compiler l'application Android
+Le workflow « Compiler l'application Android » prépare un APK de débogage à chaque
+changement dans `web/` ou `mobile/`, et pour chaque pull request vers `main`.
+Télécharger `app-debug.apk` depuis les artefacts du workflow Actions. Pour le compiler
+localement, avec Node.js 22 et Java 21 installés, exécuter dans `mobile/` :
+
+```sh
+npm ci
+npx cap add android
+npx cap sync android
+cd android
+./gradlew assembleDebug
+```
+
+L'APK est créé dans `mobile/android/app/build/outputs/apk/debug/app-debug.apk`.
+Le projet Android généré n'est pas versionné ; `cap add android` le recrée pour chaque build.
 
 ## Étape B : le serveur (pour les essais)
 Chez un hébergeur Node.js (par exemple Render, « Web Service » relié au dépôt) :
